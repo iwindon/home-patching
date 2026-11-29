@@ -10,8 +10,95 @@
   serial: 1
 
   tasks:
-    - name: Patch application server
-      ansible.builtin.include_tasks: patch-host.yml
+    - name: Patch application server with failure reporting
+      block:
+        - name: Patch application server
+          ansible.builtin.include_tasks: patch-host.yml
+
+      rescue:
+        - name: Record application-server patch failure
+          ansible.builtin.set_fact:
+            patch_failed: true
+            patch_status: "Failed"
+            patch_failure_task: >-
+              {{
+                ansible_failed_task.name
+                | default("Unknown task")
+              }}
+            patch_failure_message: >-
+              {{
+                ansible_failed_result.msg
+                | default(
+                    ansible_failed_result
+                    | default("Unknown patching failure")
+                    | string
+                  )
+              }}
+            packages_changed: false
+            reboot_required: false
+            reboot_performed: false
+            reboot_scheduled: false
+
+        - name: Ensure run-specific report directory exists after failure
+          ansible.builtin.file:
+            path: "/var/log/ansible/reports/{{ patch_run_id }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0750"
+          delegate_to: localhost
+          become: true
+
+        - name: Write failed application-server patch report
+          ansible.builtin.copy:
+            dest: >-
+              /var/log/ansible/reports/{{ patch_run_id }}/{{ inventory_hostname }}.txt
+            owner: root
+            group: root
+            mode: "0640"
+            content: |
+              Home Server Patch Report
+              ========================
+
+              Host: {{ inventory_hostname }}
+              Address: {{ ansible_host | default(inventory_hostname) }}
+              Patch run: {{ patch_run_id }}
+              Status: FAILED
+
+              Operating system: {{ ansible_distribution | default("Unknown") }} {{ ansible_distribution_version | default("") }}
+              Kernel running when failure occurred: {{ ansible_kernel | default("Unknown") }}
+
+              Failed task: {{ patch_failure_task }}
+
+              Failure message:
+              {{ patch_failure_message }}
+
+              Packages changed: Unknown
+              Reboot required: Unknown
+              Reboot performed: False
+              Reboot scheduled: False
+          delegate_to: localhost
+          become: true
+
+        - name: Update latest failed application-server report
+          ansible.builtin.copy:
+            src: >-
+              /var/log/ansible/reports/{{ patch_run_id }}/{{ inventory_hostname }}.txt
+            dest: >-
+              /var/log/ansible/reports/{{ inventory_hostname }}-latest.txt
+            remote_src: true
+            owner: root
+            group: root
+            mode: "0640"
+          delegate_to: localhost
+          become: true
+
+        - name: Display captured application-server failure
+          ansible.builtin.debug:
+            msg: >-
+              {{ inventory_hostname }} patching failed during
+              '{{ patch_failure_task }}'. The failure was recorded and
+              dashboard publication will continue.
 
 
 # ============================================================
@@ -25,8 +112,95 @@
   serial: 1
 
   tasks:
-    - name: Patch infrastructure server
-      ansible.builtin.include_tasks: patch-host.yml
+    - name: Patch infrastructure server with failure reporting
+      block:
+        - name: Patch infrastructure server
+          ansible.builtin.include_tasks: patch-host.yml
+
+      rescue:
+        - name: Record infrastructure-server patch failure
+          ansible.builtin.set_fact:
+            patch_failed: true
+            patch_status: "Failed"
+            patch_failure_task: >-
+              {{
+                ansible_failed_task.name
+                | default("Unknown task")
+              }}
+            patch_failure_message: >-
+              {{
+                ansible_failed_result.msg
+                | default(
+                    ansible_failed_result
+                    | default("Unknown patching failure")
+                    | string
+                  )
+              }}
+            packages_changed: false
+            reboot_required: false
+            reboot_performed: false
+            reboot_scheduled: false
+
+        - name: Ensure run-specific report directory exists after failure
+          ansible.builtin.file:
+            path: "/var/log/ansible/reports/{{ patch_run_id }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0750"
+          delegate_to: localhost
+          become: true
+
+        - name: Write failed infrastructure-server patch report
+          ansible.builtin.copy:
+            dest: >-
+              /var/log/ansible/reports/{{ patch_run_id }}/{{ inventory_hostname }}.txt
+            owner: root
+            group: root
+            mode: "0640"
+            content: |
+              Home Server Patch Report
+              ========================
+
+              Host: {{ inventory_hostname }}
+              Address: {{ ansible_host | default(inventory_hostname) }}
+              Patch run: {{ patch_run_id }}
+              Status: FAILED
+
+              Operating system: {{ ansible_distribution | default("Unknown") }} {{ ansible_distribution_version | default("") }}
+              Kernel running when failure occurred: {{ ansible_kernel | default("Unknown") }}
+
+              Failed task: {{ patch_failure_task }}
+
+              Failure message:
+              {{ patch_failure_message }}
+
+              Packages changed: Unknown
+              Reboot required: Unknown
+              Reboot performed: False
+              Reboot scheduled: False
+          delegate_to: localhost
+          become: true
+
+        - name: Update latest failed infrastructure-server report
+          ansible.builtin.copy:
+            src: >-
+              /var/log/ansible/reports/{{ patch_run_id }}/{{ inventory_hostname }}.txt
+            dest: >-
+              /var/log/ansible/reports/{{ inventory_hostname }}-latest.txt
+            remote_src: true
+            owner: root
+            group: root
+            mode: "0640"
+          delegate_to: localhost
+          become: true
+
+        - name: Display captured infrastructure-server failure
+          ansible.builtin.debug:
+            msg: >-
+              {{ inventory_hostname }} patching failed during
+              '{{ patch_failure_task }}'. The failure was recorded and
+              dashboard publication will continue.
 
 
 # ============================================================
@@ -43,9 +217,94 @@
   serial: 1
 
   tasks:
-    - name: Patch Saturn
-      ansible.builtin.include_tasks: patch-host.yml
+    - name: Patch Saturn with failure reporting
+      block:
+        - name: Patch Saturn
+          ansible.builtin.include_tasks: patch-host.yml
 
+      rescue:
+        - name: Record Saturn patch failure
+          ansible.builtin.set_fact:
+            patch_failed: true
+            patch_status: "Failed"
+            patch_failure_task: >-
+              {{
+                ansible_failed_task.name
+                | default("Unknown task")
+              }}
+            patch_failure_message: >-
+              {{
+                ansible_failed_result.msg
+                | default(
+                    ansible_failed_result
+                    | default("Unknown patching failure")
+                    | string
+                  )
+              }}
+            packages_changed: false
+            reboot_required: false
+            reboot_performed: false
+            reboot_scheduled: false
+
+        - name: Ensure run-specific report directory exists after Saturn failure
+          ansible.builtin.file:
+            path: "/var/log/ansible/reports/{{ patch_run_id }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0750"
+          delegate_to: localhost
+          become: true
+
+        - name: Write failed Saturn patch report
+          ansible.builtin.copy:
+            dest: >-
+              /var/log/ansible/reports/{{ patch_run_id }}/{{ inventory_hostname }}.txt
+            owner: root
+            group: root
+            mode: "0640"
+            content: |
+              Home Server Patch Report
+              ========================
+
+              Host: {{ inventory_hostname }}
+              Address: {{ ansible_host | default(inventory_hostname) }}
+              Patch run: {{ patch_run_id }}
+              Status: FAILED
+
+              Operating system: {{ ansible_distribution | default("Unknown") }} {{ ansible_distribution_version | default("") }}
+              Kernel running when failure occurred: {{ ansible_kernel | default("Unknown") }}
+
+              Failed task: {{ patch_failure_task }}
+
+              Failure message:
+              {{ patch_failure_message }}
+
+              Packages changed: Unknown
+              Reboot required: Unknown
+              Reboot performed: False
+              Reboot scheduled: False
+          delegate_to: localhost
+          become: true
+
+        - name: Update latest failed Saturn report
+          ansible.builtin.copy:
+            src: >-
+              /var/log/ansible/reports/{{ patch_run_id }}/{{ inventory_hostname }}.txt
+            dest: >-
+              /var/log/ansible/reports/{{ inventory_hostname }}-latest.txt
+            remote_src: true
+            owner: root
+            group: root
+            mode: "0640"
+          delegate_to: localhost
+          become: true
+
+        - name: Display captured Saturn failure
+          ansible.builtin.debug:
+            msg: >-
+              Saturn patching failed during '{{ patch_failure_task }}'.
+              The failure was recorded and dashboard publication will continue.
 
 # ============================================================
 # Build combined patch summary
@@ -87,6 +346,10 @@
           Address: {{ hostvars[host].ansible_host | default(host) }}
           Operating system: {{ hostvars[host].ansible_distribution | default("Unknown") }} {{ hostvars[host].ansible_distribution_version | default("") }}
           Kernel: {{ hostvars[host].ansible_kernel | default("Unknown") }}
+          Patch status: {{ hostvars[host].patch_status | default("Successful") }}
+          Patch failed: {{ hostvars[host].patch_failed | default(false) | bool }}
+          Failure task: {{ hostvars[host].patch_failure_task | default("None") }}
+          Failure message: {{ hostvars[host].patch_failure_message | default("None") }}
           Packages changed: {{ hostvars[host].packages_changed | default(false) | bool }}
           Reboot required: {{ hostvars[host].reboot_required | default(false) | bool }}
           Reboot performed: {{ hostvars[host].reboot_performed | default(false) | bool }}
@@ -244,7 +507,6 @@
           Panther SHA256:
           {{ panther_dashboard_checksum.stdout.split()[0] }}
 
-
 # ============================================================
 # LAST PLAY IN THE ENTIRE PLAYBOOK
 #
@@ -270,6 +532,7 @@
       changed_when: true
       when:
         - reboot_required | default(false) | bool
+        - not (patch_failed | default(false) | bool)
 
     - name: Confirm Saturn reboot has been scheduled
       ansible.builtin.debug:
@@ -279,6 +542,7 @@
           Saturn will reboot in approximately two minutes.
       when:
         - reboot_required | default(false) | bool
+        - not (patch_failed | default(false) | bool)
 
     - name: Confirm Saturn does not require a reboot
       ansible.builtin.debug:
@@ -287,3 +551,12 @@
           Patching, reporting, and dashboard publication are complete.
       when:
         - not (reboot_required | default(false) | bool)
+        - not (patch_failed | default(false) | bool)
+
+    - name: Confirm Saturn reboot was suppressed after patch failure
+      ansible.builtin.debug:
+        msg: >-
+          Saturn patching failed. Reports and dashboard publication
+          completed, but Saturn will not be rebooted automatically.
+      when:
+        - patch_failed | default(false) | bool
