@@ -1,0 +1,34 @@
+{% set application_hosts = groups['application_servers'] | default([]) %}
+{% set infrastructure_hosts = groups['infrastructure_servers'] | default([]) %}
+{% set controller_hosts = groups['controller'] | default([]) %}
+{% set dashboard_hosts = application_hosts + infrastructure_hosts + controller_hosts %}
+{% set ns = namespace(updated=0, rebooted=0, healthy=0, boot_warning=0, boot_critical=0, missing=0) %}
+{% for host in dashboard_hosts %}
+  {% if hostvars[host].reboot_performed | default(false) %}
+    {% set ns.rebooted = ns.rebooted + 1 %}
+  {% elif hostvars[host].packages_changed | default(false) %}
+    {% set ns.updated = ns.updated + 1 %}
+  {% else %}
+    {% set ns.healthy = ns.healthy + 1 %}
+  {% endif %}
+  {% if hostvars[host].boot_usage_percent is not defined %}
+    {% set ns.missing = ns.missing + 1 %}
+  {% elif hostvars[host].boot_usage_percent | int >= 90 %}
+    {% set ns.boot_critical = ns.boot_critical + 1 %}
+  {% elif hostvars[host].boot_usage_percent | int >= 80 %}
+    {% set ns.boot_warning = ns.boot_warning + 1 %}
+  {% endif %}
+{% endfor %}
+{
+  "status": "{% if ns.boot_critical > 0 %}critical{% elif ns.boot_warning > 0 %}warning{% else %}healthy{% endif %}",
+  "run_id": {{ patch_run_id | ansible.builtin.to_json }},
+  "servers_expected": {{ dashboard_hosts | length }},
+  "servers_reported": {{ dashboard_hosts | length }},
+  "healthy_no_change": {{ ns.healthy }},
+  "updated": {{ ns.updated }},
+  "rebooted": {{ ns.rebooted }},
+  "boot_warning": {{ ns.boot_warning }},
+  "boot_critical": {{ ns.boot_critical }},
+  "boot_data_missing": {{ ns.missing }}
+}
+

@@ -198,6 +198,40 @@
 
 
 # ============================================================
+# Boot filesystem status
+# ============================================================
+
+- name: Check filesystem containing /boot
+  ansible.builtin.command:
+    cmd: df -P /boot
+  register: boot_df
+  changed_when: false
+
+- name: Store boot filesystem facts
+  ansible.builtin.set_fact:
+    boot_filesystem: "{{ boot_df.stdout_lines[-1].split()[0] }}"
+    boot_mountpoint: "{{ boot_df.stdout_lines[-1].split()[5] }}"
+    boot_usage_percent: >-
+      {{
+        boot_df.stdout_lines[-1].split()[4]
+        | regex_replace('%$', '')
+        | int
+      }}
+    boot_is_separate: >-
+      {{
+        boot_df.stdout_lines[-1].split()[5] == '/boot'
+      }}
+
+- name: Display boot filesystem status
+  ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }}:
+      filesystem containing /boot={{ boot_filesystem }},
+      mount={{ boot_mountpoint }},
+      usage={{ boot_usage_percent }}%,
+      separate /boot={{ boot_is_separate }}
+    
+# ============================================================
 # Verify current host
 # ============================================================
 

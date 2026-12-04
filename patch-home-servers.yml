@@ -380,6 +380,16 @@
         group: root
         mode: "0644"
 
+    - name: Generate patch status JSON
+      ansible.builtin.template:
+        src: templates/patch-status.json.j2
+        dest: "/var/log/ansible/reports/{{ patch_run_id }}/status.json"
+        owner: root
+        group: root
+        mode: "0644"
+      tags:
+        - dashboard
+
     - name: Calculate generated dashboard checksum
       ansible.builtin.command:
         cmd: "sha256sum /var/log/ansible/reports/{{ patch_run_id }}/index.html"
@@ -474,6 +484,16 @@
         group: root
         mode: "0644"
         force: true
+
+    - name: Copy patch status JSON from Saturn to Panther
+      ansible.builtin.copy:
+        src: "/var/log/ansible/reports/{{ patch_run_id }}/status.json"
+        dest: /var/www/html/patching/status.json
+        owner: root
+        group: root
+        mode: "0644"
+      tags:
+        - dashboard
 
     - name: Restore SELinux context
       ansible.builtin.command:
