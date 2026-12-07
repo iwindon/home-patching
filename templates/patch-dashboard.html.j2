@@ -284,7 +284,7 @@
         <div class="summary-card"><div class="label">Servers Processed</div><div class="value">{{ dashboard_hosts | length }}</div></div>
         <div class="summary-card success"><div class="label">Healthy / No Change</div><div class="value">{{ ns.healthy }}</div></div>
         <div class="summary-card"><div class="label">Updated</div><div class="value">{{ ns.updated }}</div></div>
-        <div class="summary-card warning"><div class="label">Rebooted</div><div class="value">{{ ns.rebooted }}</div></div>
+        <div class="summary-card warning"><div class="label">Updated / Rebooted</div><div class="value">{{ ns.rebooted }}</div></div>
         <div class="summary-card {% if ns.boot_warning > 0 %}warning{% else %}success{% endif %}"><div class="label">/boot Usage >= 80%</div><div class="value">{{ ns.boot_warning }}</div></div>
     </section>
 
@@ -294,7 +294,7 @@
             <button class="filter active" type="button" data-filter="all">All</button>
             <button class="filter" type="button" data-filter="healthy">Healthy</button>
             <button class="filter" type="button" data-filter="updated">Updated</button>
-            <button class="filter" type="button" data-filter="rebooted">Rebooted</button>
+            <button class="filter" type="button" data-filter="rebooted">Updated / Rebooted</button>
             <button class="filter" type="button" data-filter="boot-warning">/boot >= 80%</button>
         </div>
     </section>
@@ -354,7 +354,7 @@
                 {% endif %}
             </td>
             <td>
-                {% if row_status == 'rebooted' %}<span class="badge rebooted">Rebooted</span>
+                {% if row_status == 'rebooted' %}<span class="badge rebooted">Updated / Rebooted</span>
                 {% elif row_status == 'updated' %}<span class="badge updated">Updated</span>
                 {% else %}<span class="badge healthy">Healthy</span>{% endif %}
             </td>
